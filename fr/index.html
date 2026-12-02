@@ -465,16 +465,22 @@
   /* Al saltar desde el menú, el título no queda tapado por la barra de arriba. */
   section[id] { scroll-margin-top: 76px; }
 
-  /* ===== Cerebro 3D que se abre por capas al bajar ===== */
-  /* La sección es alta; el cerebro se queda fijo en pantalla mientras bajas y cambia de capa. Fondo oscuro en los dos temas. */
+  /* ===== Cerebro 3D que se abre por capas al tocar un botón ===== */
+  /* Ocupa una sola pantalla: título, cerebro, tarjeta de la capa y 9 botones. Se gira arrastrando. Fondo oscuro en los dos temas. */
   .brain { padding: 0; color: var(--on-ink); background: radial-gradient(900px 640px at 62% 42%, #1E3392 0%, transparent 62%), linear-gradient(180deg, #0B1230 0%, #0E1840 55%, #0B1230 100%); }
-  .brain-track { position: relative; height: 920vh; }
-  .brain-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-  .brain-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .brain-ui { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding-top: 84px; padding-bottom: 20px; pointer-events: none; }
+  .brain-stage { position: relative; }
+  .brain-view { position: relative; height: clamp(280px, 46svh, 440px); margin: 6px 0 10px; }
+  .brain-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+  .brain-cv:active { cursor: grabbing; }
+  .brain-ui { position: relative; z-index: 1; padding-top: 72px; padding-bottom: 20px; }
+  .brain-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .brain-btns button { min-height: 46px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--ink-line); background: rgba(255,255,255,.06); color: var(--on-ink); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.15; cursor: pointer; transition: background-color .2s, border-color .2s; }
+  .brain-btns button:hover { background: rgba(255,255,255,.12); }
+  .brain-btns button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #0B1230; }
+  .brain-btns button:focus-visible { outline: 3px solid #9DB2FF; outline-offset: 2px; }
   .brain-head .eyebrow { color: #9DB2FF; margin-bottom: 6px; }
   .brain-head h2 { font-size: clamp(1.55rem, 4vw, 2.6rem); }
-  .brain-card { align-self: flex-start; width: min(100%, 400px); background: rgba(9, 14, 38, .74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--ink-line); border-radius: 18px; padding: 14px 18px 16px; }
+  .brain-card { width: 100%; min-height: 128px; margin-top: 12px; background: rgba(9, 14, 38, .74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--ink-line); border-radius: 18px; padding: 14px 18px 16px; }
   .brain-n { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #9DB2FF; font-variant-numeric: tabular-nums; }
   .brain-title { font-size: 1.3rem; margin-top: 2px; }
   .brain-desc { color: var(--on-ink-muted); font-size: 15.5px; margin-top: 4px; line-height: 1.4; }
@@ -484,16 +490,16 @@
   .brain-legend i { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.12); }
   .brain-card .swap { transition: opacity .35s ease, translate .35s ease; }
   .brain-card.changing .swap { opacity: 0; translate: 0 6px; }
-  .brain-dots { position: absolute; z-index: 1; right: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
-  .brain-dots li { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background-color .3s, transform .3s; }
-  .brain-dots li.on { background: #fff; transform: scale(1.4); }
   .brain-load { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--on-ink-muted); font-size: 15px; }
   .brain-credit { margin: 0; padding: 14px 16px 22px; font-size: 14px; line-height: 1.8; color: var(--on-ink-muted); text-align: center; }
   .brain-credit a { color: inherit; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (min-width: 980px) {
-    .brain-ui { padding-top: 96px; padding-bottom: 36px; }
-    .brain-dots { right: 28px; }
+    .brain-ui { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); grid-template-areas: "head view" "card view" "btns view"; grid-template-rows: auto auto 1fr; column-gap: 40px; align-items: start; padding-top: 96px; padding-bottom: 36px; }
+    .brain-head { grid-area: head; }
+    .brain-view { grid-area: view; height: 620px; margin: 0; }
+    .brain-card { grid-area: card; margin-top: 22px; }
+    .brain-btns { grid-area: btns; margin-top: 16px; }
   }
 </style>
 </head>
@@ -809,23 +815,33 @@
 
   <!-- Cerebro 3D por capas: modelo anatómico real (Z-Anatomy, basado en BodyParts3D). Los archivos están en 3d/ y se descargan al acercarse. -->
   <section id="cerebro" class="brain" aria-labelledby="t-cerebro">
-    <div class="brain-track">
-      <div class="brain-stage">
-        <canvas class="brain-cv" aria-hidden="true"></canvas>
-        <p class="brain-load">Chargement du cerveau…</p>
-        <ol class="brain-dots" aria-hidden="true"><li class="on"></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-        <div class="wrap brain-ui">
-          <div class="brain-head">
-            <span class="eyebrow">Née en neurochirurgie</span>
-            <h2 id="t-cerebro">Le cerveau, couche par couche</h2>
-          </div>
-          <div class="brain-card" aria-hidden="true">
-            <div class="swap">
-              <span class="brain-n">01 / 09</span>
-              <h3 class="brain-title">Le cerveau entier</h3>
-              <p class="brain-desc">Faites défiler : il s’ouvre, couche par couche.</p>
-              <ul class="brain-legend"></ul>
-            </div>
+    <div class="brain-stage">
+      <div class="wrap brain-ui">
+        <div class="brain-head">
+          <span class="eyebrow">Née en neurochirurgie</span>
+          <h2 id="t-cerebro">Le cerveau, couche par couche</h2>
+        </div>
+        <div class="brain-view">
+          <canvas class="brain-cv" aria-hidden="true"></canvas>
+          <p class="brain-load">Chargement du cerveau…</p>
+        </div>
+        <div class="brain-btns" role="group" aria-label="Couches du cerveau">
+          <button type="button" aria-pressed="true">Entier</button>
+          <button type="button" aria-pressed="false">Lobes</button>
+          <button type="button" aria-pressed="false">Insula</button>
+          <button type="button" aria-pressed="false">Ventricules</button>
+          <button type="button" aria-pressed="false">Noyaux</button>
+          <button type="button" aria-pressed="false">Limbique</button>
+          <button type="button" aria-pressed="false">Face médiale</button>
+          <button type="button" aria-pressed="false">Tronc</button>
+          <button type="button" aria-pressed="false">Tout</button>
+        </div>
+        <div class="brain-card" aria-live="polite">
+          <div class="swap">
+            <span class="brain-n">01 / 09</span>
+            <h3 class="brain-title">Le cerveau entier</h3>
+            <p class="brain-desc">Touchez une couche et il s’ouvre. Faites-le glisser pour le tourner.</p>
+            <ul class="brain-legend"></ul>
           </div>
         </div>
       </div>
@@ -1404,14 +1420,14 @@
   })();
 </script>
 <script>
-  // Cerebro 3D que se abre por capas mientras bajas. Modelo anatómico real: Z-Anatomy (CC BY-SA 4.0), en 3d/.
+  // Cerebro 3D que se abre por capas al tocar un botón; se gira arrastrando. Modelo anatómico real: Z-Anatomy (CC BY-SA 4.0), en 3d/.
   // Se descarga solo cuando la persona se acerca a esta parte. Sin 3D, el texto de cada capa cambia igual.
   (function () {
     var sec = document.getElementById('cerebro');
     if (!sec) return;
-    var track = sec.querySelector('.brain-track'), cv = sec.querySelector('.brain-cv'), card = sec.querySelector('.brain-card');
+    var cv = sec.querySelector('.brain-cv'), card = sec.querySelector('.brain-card');
     var nEl = sec.querySelector('.brain-n'), tEl = sec.querySelector('.brain-title'), dEl = sec.querySelector('.brain-desc'), lEl = sec.querySelector('.brain-legend');
-    var dots = [].slice.call(sec.querySelectorAll('.brain-dots li')), loadEl = sec.querySelector('.brain-load');
+    var btns = [].slice.call(sec.querySelectorAll('.brain-btns button')), loadEl = sec.querySelector('.brain-load');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Colores de cada zona, pensados para el fondo azul oscuro.
@@ -1431,7 +1447,7 @@
     };
     // Cada capa: título, frase corta y leyenda [nombre, color].
     var STAGES = [
-      { t: 'Le cerveau entier', d: 'Faites défiler : il s’ouvre, couche par couche.', l: [] },
+      { t: 'Le cerveau entier', d: 'Touchez une couche et il s’ouvre. Faites-le glisser pour le tourner.', l: [] },
       { t: 'Les lobes', d: 'Chaque couleur est un lobe.', l: [['Frontal', 'frontal'], ['Pariétal', 'parietal'], ['Temporal', 'temporal'], ['Occipital', 'occipital'], ['Cervelet', 'cerebelo'], ['Tronc cérébral', 'tronco']] },
       { t: 'L’insula', d: 'Cachée sous les opercules frontal, pariétal et temporal.', l: [['Insula', 'insula']] },
       { t: 'Les ventricules', d: 'Les cavités où circule le liquide céphalo-rachidien.', l: [['Ventricules latéraux', 'ventriculo-lat'], ['Troisième ventricule', 'ventriculo-3'], ['Aqueduc de Sylvius', 'acueducto'], ['Quatrième ventricule', 'ventriculo-4']] },
@@ -1443,11 +1459,9 @@
     ];
     var N = STAGES.length;
 
-    // Cuánto has bajado dentro de la sección: 0 al empezar, 1 al terminar.
-    function progress() {
-      var r = track.getBoundingClientRect(), total = r.height - window.innerHeight;
-      return total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
-    }
+    // Capa elegida y paso de la anterior a la nueva: from → to, t de 0 a 1 en ~0,9 s.
+    var from = 0, to = 0, t0 = 0, DUR = reduce ? 1 : 900, redraw = function () {};
+    function tNow(now) { return Math.min(1, (now - t0) / DUR); }
 
     // Texto de la capa.
     var shown = -1, swapTimer = 0;
@@ -1460,15 +1474,22 @@
     function showStage(i) {
       if (i === shown) return;
       var first = shown < 0; shown = i;
-      dots.forEach(function (d, k) { d.classList.toggle('on', k === i); });
+      btns.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
       if (first || reduce) { fill(i); return; }
       card.classList.add('changing');
       clearTimeout(swapTimer);
       swapTimer = setTimeout(function () { fill(shown); card.classList.remove('changing'); }, 260);
     }
-    function onScroll() { showStage(Math.min(N - 1, Math.floor(progress() * N))); }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    btns.forEach(function (b, k) {
+      b.addEventListener('click', function () {
+        if (k === to) return;
+        var now = performance.now();
+        from = tNow(now) < 0.5 ? from : to;   // si toca rápido, parte de la capa que más se ve
+        to = k; t0 = now;
+        showStage(k); redraw();
+      });
+    });
+    showStage(0);
 
     // El 3D se descarga cuando la sección está cerca, y se dibuja solo mientras se ve.
     var started = false, visibleNow = false;
@@ -1710,11 +1731,11 @@
         { az: 58, el: 24, z: 0.75 }, { az: 38, el: 18, z: 0.78 }, { az: -40, el: 14, z: 1.08 }, { az: -80, el: 8, z: 0.95 }, { az: -112, el: 18, z: 1.3 }
       ];
       var view = { az: 100, el: 10, z: 1 };
-      // Al entrar en cada capa, la mitad del tramo es el cambio y la otra mitad se queda quieta para mirarla.
-      function apply(p01) {
-        var s = p01 * N, k = Math.min(N - 1, Math.floor(s)), f = s - k;
-        var t = k === 0 ? 1 : smooth(Math.min(1, f / 0.5)), a = Math.max(0, k - 1);
-        uAna.value = k === 0 ? 1.0 : (k === 1 ? 1.0 - t * 0.8 : 0.2);
+      // Paso de la capa a a la capa k; t va de 0 a 1.
+      function ana(k) { return k === 0 ? 1.0 : 0.2; }
+      function apply(a, k, t) {
+        t = smooth(t);
+        uAna.value = ana(a) + (ana(k) - ana(a)) * t;
         view.az = CAM[a].az + (CAM[k].az - CAM[a].az) * t;
         view.el = CAM[a].el + (CAM[k].el - CAM[a].el) * t;
         view.z = CAM[a].z + (CAM[k].z - CAM[a].z) * t;
@@ -1728,35 +1749,46 @@
           m.renderOrder = tr ? 2 : 0;
         });
       }
-      // El cerebro ocupa el espacio libre: a la derecha del texto en computadora, entre el título y la tarjeta en el teléfono.
-      var DEG = Math.PI / 180, box = 400;
-      function placeCamera(now) {
-        var az = view.az * DEG + (reduce ? 0 : Math.sin(now * 0.00025) * 0.05), el = view.el * DEG;
+      // El cerebro llena su cuadro. Arrastrar de lado lo gira; de arriba abajo, la página baja como siempre.
+      var DEG = Math.PI / 180, box = 400, drag = { az: 0, el: 0 }, grab = null;
+      function placeCamera() {
+        var az = (view.az + drag.az) * DEG, el = Math.max(-60, Math.min(70, view.el + drag.el)) * DEG;
         var h = cv.clientHeight, dist = 1.0 * view.z * (h / 2) / ((box / 2) * Math.tan(camera.fov * DEG / 2));
         camera.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist + 0.05, Math.cos(az) * Math.cos(el) * dist);
         camera.lookAt(0, 0.05, 0);
       }
       function size() {
-        var w = cv.clientWidth, h = cv.clientHeight, wide = w >= 980;
+        var w = cv.clientWidth, h = cv.clientHeight;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
-        if (wide) {   // centro del cerebro a dos tercios del ancho, un poco más abajo del centro
-          box = Math.min(w * 0.55, h * 0.72);
-          camera.setViewOffset(w, h, -w * 0.16, -h * 0.03, w, h);
-        } else {      // centro entre el título (arriba) y la tarjeta (abajo)
-          box = Math.min(w * 0.92, h * 0.5);
-          camera.setViewOffset(w, h, 0, h * 0.03, w, h);
-        }
+        box = Math.min(w * 0.84, h * 0.84);
         camera.updateProjectionMatrix();
+        redraw();
       }
-      function loop(now) {
-        if (visibleNow && !document.hidden) { apply(progress()); placeCamera(now); renderer.render(scene, camera); }
-        window.requestAnimationFrame(loop);
+      cv.addEventListener('pointerdown', function (e) { grab = { x: e.clientX, y: e.clientY, az: drag.az, el: drag.el, id: e.pointerId }; });
+      cv.addEventListener('pointermove', function (e) {
+        if (!grab || e.pointerId !== grab.id) return;
+        drag.az = grab.az - (e.clientX - grab.x) * 0.4;
+        if (e.pointerType === 'mouse') drag.el = grab.el + (e.clientY - grab.y) * 0.25;
+        redraw();
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { cv.addEventListener(ev, function () { grab = null; }); });
+      // Dibuja solo cuando algo cambia: al pasar de capa, al girarlo o al cambiar el tamaño. Quieto, no gasta batería.
+      var pending = false;
+      function frame(now) {
+        pending = false;
+        if (document.hidden) return;
+        var t = tNow(now);
+        if (t < 1) { drag.az *= 0.9; drag.el *= 0.9; }   // al cambiar de capa vuelve poco a poco a la vista de esa capa
+        apply(from, to, t); placeCamera(); renderer.render(scene, camera);
+        if (t < 1) redraw();
       }
+      redraw = function () { if (!pending) { pending = true; window.requestAnimationFrame(frame); } };
       size();
       window.addEventListener('resize', size);
+      document.addEventListener('visibilitychange', redraw);
       loadEl.hidden = true;
-      window.requestAnimationFrame(loop);
+      redraw();
     }
   })();
 </script>
