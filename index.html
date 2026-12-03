@@ -506,9 +506,6 @@
   .brain-legend i { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.12); }
   .brain-card .swap { transition: opacity .35s ease, translate .35s ease; }
   .brain-card.changing .swap { opacity: 0; translate: 0 6px; }
-  .brain-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 48px; padding: 10px 20px; border-radius: 999px; border: 1px solid #fff; background: #fff; color: #0B1230; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .brain-go small { font-weight: 400; font-size: 14px; }
-  .brain-go:focus-visible { outline: 3px solid #9DB2FF; outline-offset: 3px; }
   .brain-load { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; color: var(--on-ink-muted); font-size: 15px; }
   .brain-credit { margin: 0; padding: 14px 16px 22px; font-size: 14px; line-height: 1.8; color: var(--on-ink-muted); text-align: center; }
   .brain-credit a { color: inherit; }
@@ -782,8 +779,7 @@
         </div>
         <div class="brain-view">
           <canvas class="brain-cv" aria-hidden="true"></canvas>
-          <button type="button" class="brain-go">Ver el cerebro en 3D <small>(1,4 MB)</small></button>
-          <p class="brain-load" hidden>Cargando el cerebro…</p>
+          <p class="brain-load">Cargando el cerebro…</p>
         </div>
         <div class="brain-btns" role="group" aria-label="Capas del cerebro">
           <button type="button" aria-pressed="true">Completo</button>
@@ -1332,7 +1328,7 @@
     if (!sec) return;
     var cv = sec.querySelector('.brain-cv'), card = sec.querySelector('.brain-card');
     var nEl = sec.querySelector('.brain-n'), tEl = sec.querySelector('.brain-title'), dEl = sec.querySelector('.brain-desc'), lEl = sec.querySelector('.brain-legend');
-    var btns = [].slice.call(sec.querySelectorAll('.brain-btns button')), loadEl = sec.querySelector('.brain-load'), goEl = sec.querySelector('.brain-go');
+    var btns = [].slice.call(sec.querySelectorAll('.brain-btns button')), loadEl = sec.querySelector('.brain-load');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Colores de cada zona, pensados para el fondo azul oscuro.
@@ -1396,16 +1392,17 @@
     });
     showStage(0);
 
-    // El 3D (1,4 MB) se descarga solo cuando la persona lo pide: al tocar «Ver el cerebro en 3D» o una capa.
-    // Así no gasta datos a quien solo pasa por la página. Se dibuja solo mientras se ve.
+    // El 3D (1,4 MB) se descarga solo, cuando la sección está cerca (o al tocar una capa). Se dibuja solo mientras se ve.
     var started = false, visibleNow = true;
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { visibleNow = en[0].isIntersecting; }).observe(sec);
-    goEl.addEventListener('click', start);
+    if (!('IntersectionObserver' in window)) start();
+    else {
+      new IntersectionObserver(function (en) { if (en[0].isIntersecting) start(); }, { rootMargin: '1200px 0px' }).observe(sec);
+      new IntersectionObserver(function (en) { visibleNow = en[0].isIntersecting; }).observe(sec);
+    }
     btns.forEach(function (b) { b.addEventListener('click', start); });
     function start() {
       if (started) return;
       started = true;
-      goEl.hidden = true; loadEl.hidden = false;
       if (!window.THREE || !window.fetch) { loadEl.hidden = true; return; }
       Promise.all([
         fetch('3d/cerebro.json').then(function (r) { return r.json(); }),
